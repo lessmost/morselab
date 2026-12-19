@@ -22,6 +22,14 @@ function makeGroups(lesson, count, length) {
 const player = (() => {
   let context, active;
 
+  function createContext() {
+    // iOS Safari can mute Web Audio with the ringer unless it is media playback.
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    } catch { /* Session selection is optional; still try Web Audio. */ }
+    return new (window.AudioContext || window.webkitAudioContext)();
+  }
+
   function complete(job) {
     if (active !== job) return;
     active = null;
@@ -54,7 +62,7 @@ const player = (() => {
     stop();
     const job = { finish };
     try {
-      context ??= new (window.AudioContext || window.webkitAudioContext)();
+      context ??= createContext();
       const tone = job.tone = context.createOscillator();
       const gain = job.gain = context.createGain();
       active = job;

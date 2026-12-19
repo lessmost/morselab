@@ -157,6 +157,33 @@ test('landscape keyboard scroll never hides feedback or next group controls', as
   }
 });
 
+test('first tap requests media playback before opening Web Audio', async t => {
+  const page = await openApp(t);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' } });
+    window.AudioContext = class extends AudioContext {
+      constructor() {
+        window.sessionAtOpen = navigator.audioSession.type;
+        super();
+      }
+    };
+  });
+  await page.tap('#start');
+  assert.equal(await page.evaluate(() => window.sessionAtOpen), 'playback');
+});
+
+test('a blocked audio session preference does not prevent playback', async t => {
+  const page = await openApp(t);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'audioSession', {
+      value: { set type(value) { throw new DOMException('Blocked', 'NotAllowedError'); } }
+    });
+  });
+  await page.tap('#play-all');
+  await page.waitForSelector('[data-letter="K"].playing');
+  assert.equal(await page.locator('#toast').textContent(), '');
+});
+
 test('playlist follows Web Audio time through suspension and clears on end and stop', async t => {
   const page = await openApp(t, { speed: 20, effective: 20 });
   await page.evaluate(() => {
