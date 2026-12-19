@@ -43,6 +43,41 @@ async function submit(page, mistakes = 0) {
   }, mistakes);
 }
 
+test('theme follows the system until switched, then persists and syncs across tabs', async t => {
+  const page = await openApp(t, { lesson: 40 });
+  await page.emulateMedia({ colorScheme: 'light' });
+  const other = await page.context().newPage();
+  await other.emulateMedia({ colorScheme: 'dark' });
+  await other.goto(page.url());
+  const dark = page.getByRole('button', { name: '切换到深色模式' });
+  const light = page.getByRole('button', { name: '切换到浅色模式' });
+  await dark.waitFor();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await light.tap();
+  await other.waitForSelector('html[data-theme="light"]');
+  await page.reload();
+  await dark.waitFor();
+  assert.equal(await page.locator('html').evaluate(el => getComputedStyle(el).colorScheme), 'light');
+  assert.equal(await page.textContent('#lesson'), '40');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await dark.tap();
+  await other.waitForSelector('html[data-theme="dark"]');
+  await page.tap('#catalog');
+  assert.equal(await page.locator('dialog').evaluate(el => getComputedStyle(el).colorScheme), 'dark');
+});
+
+test('theme remains usable when browser storage is blocked', async t => {
+  const page = await openApp(t);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Blocked', 'SecurityError'); } });
+  });
+  await page.reload();
+  await page.tap('#theme');
+  assert.equal(await page.getAttribute('html', 'data-theme'), 'dark');
+  assert.match(await page.textContent('#toast'), /仅在当前页面生效/);
+});
+
 test('simultaneous tabs keep both scores, show live updates, and retain effective WPM', async t => {
   const a = await openApp(t, { count: 5, length: 4, speed: 20, effective: 5 });
   const b = await a.context().newPage();

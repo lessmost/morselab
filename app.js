@@ -26,6 +26,11 @@ function load(key) {
   try { return JSON.parse(localStorage.getItem(`morselab:${key}`)); }
   catch { return null; }
 }
+$('theme').onclick = () => {
+  const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(theme);
+  save('theme', theme);
+};
 const settings = { lesson: 1, count: 10, length: 5, speed: 20, effective: 12, pitch: 600, volume: 60 };
 const saved = load('settings');
 const ranges = { lesson: [1, 40], count: [1, 100], length: [1, 10], speed: [5, 45], effective: [5, 45], pitch: [300, 1000], volume: [1, 100] };
@@ -101,6 +106,7 @@ function restoreProgress() {
   trimAttempts();
 }
 window.addEventListener('storage', event => {
+  if (event.key === null || event.key === 'morselab:theme') applyTheme(load('theme'));
   if (event.key === null) {
     attempts.clear();
     passed.clear();
