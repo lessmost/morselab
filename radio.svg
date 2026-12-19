@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 244" fill="none">
+  <defs>
+    <linearGradient id="edge"><stop stop-color="white" stop-opacity="0"/><stop offset=".27" stop-color="white"/></linearGradient>
+    <mask id="fade"><rect width="720" height="244" fill="url(#edge)"/></mask>
+    <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(25)">
+      <circle cx="1" cy="1" r=".73" fill="#472c0c"/>
+    </pattern>
+    <pattern id="hatch" width="4" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <path d="M1 0V6" stroke="#201f19" stroke-width="1.3"/>
+    </pattern>
+    <pattern id="grill" width="12" height="5.5" patternUnits="userSpaceOnUse">
+      <path d="M0 1H12" stroke="#f5b627" stroke-width="2.3"/>
+    </pattern>
+    <pattern id="ticks" width="4" height="12" patternUnits="userSpaceOnUse">
+      <path d="M2 1V6" stroke="#fff0b9" stroke-width="1.2"/>
+    </pattern>
+    <g id="pine" fill="currentColor">
+      <path d="M0 0l3.4 14-1.9-1 6.1 12.3-4.2-1.9 7.4 12.1-5.9-2.3 9.1 15.3-6.7-3.4 10.2 15.3-9.2-3.2L20 74l-9.2-2.9L23 89 2 82l.7 18h-5.4L-2 82l-21 7 11.7-17.5-9.3 3.8L-8.7 57l-8.5 4L-7 45l-7.2 3.8 8.6-15-5.7 2.8L-4 23l-3.7 2.8 6-12.4L-3.5 15Z"/>
+    </g>
+    <g id="grove">
+      <use href="#pine" transform="translate(0 32) scale(.42)"/><use href="#pine" transform="translate(12 21) scale(.54)"/><use href="#pine" transform="translate(25 34) scale(.45)"/><use href="#pine" transform="translate(41 8) scale(.7)"/><use href="#pine" transform="translate(56 32) scale(.5)"/><use href="#pine" transform="translate(69 21) scale(.61)"/><use href="#pine" transform="translate(81 44) scale(.39)"/>
+    </g>
+    <g id="knob" stroke="#21201c" stroke-width="2.6">
+      <ellipse cx="1" cy="1" rx="17" ry="16.5" fill="#21201c"/>
+      <circle cx="-3.5" cy="3" r="15" fill="#ffcf52"/>
+      <circle cx="-3.5" cy="3" r="11.7" fill="#26241e" stroke="none"/>
+      <path d="M-3.5-9v7" stroke="#fff3ca"/>
+    </g>
+  </defs>
+  <g mask="url(#fade)">
+    <circle cx="503" cy="128" r="102" fill="#fff1b6"/>
+    <g fill="#ffefaf">
+      <path d="M96 112q3-5 22-5 6-11 26-8 19-27 46-3 29-4 36 11 17 1 25 5zM567 72q6-4 21-4 5-8 20-6 11-16 31-6 15-19 33-12 13 4 18 15 18-3 30 9v4zM259 44q9-5 24-4 9-13 27-6 10-8 22-2 8 3 11 9l21 3z"/>
+      <path d="M181 118h91m-137 0h23m413-39h60m33 0h12m-410-30h31" stroke="#ffefaf" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <path fill="#efad32" opacity=".52" d="M0 186l121-38 20 4 16-5 23 4 74-33 14 5 9-4 49 24 55-13 47 11 58-5 78-38 13 3 16-6 6 4 48-16 11 5 15-4 47 17v143H0z"/>
+    <path fill="#cd8623" opacity=".58" d="M0 206l80-15 55-25 60 5 33-18 24 6 62-22 63 22 143 4 91-53 10 2 24-14 44 23 31-6v129H0z"/>
+    <path fill="url(#dots)" opacity=".44" d="M148 193l79-40 25 6 62-22-8 28 193 14 127-69 19-12 44 23 31-6v113z"/>
+    <path fill="#9e6d26" d="M7 231l146-29 78-28 25 1 53-17 42 17 98 19 130-36 81-20 60-37v143H7z"/>
+    <g color="#9e6d26">
+      <use href="#grove" transform="translate(111 190) scale(.32)"/><use href="#grove" transform="translate(138 178) scale(.45)"/><use href="#grove" transform="translate(179 168) scale(.41)"/><use href="#grove" transform="translate(213 154) scale(.46)"/><use href="#grove" transform="translate(247 152) scale(.4)"/><use href="#grove" transform="translate(574 131) scale(.49)"/><use href="#grove" transform="translate(618 115) scale(.58)"/><use href="#grove" transform="translate(658 87) scale(.83)"/>
+    </g>
+    <path fill="#4b3c20" d="M45 250l108-33 65-10 76-29 154 12 123-3 149-49v112z"/>
+    <g color="#4b3c20">
+      <use href="#grove" transform="translate(126 191) scale(.49)"/><use href="#grove" transform="translate(169 162) scale(.75)"/><use href="#grove" transform="translate(225 156) scale(.66)"/><use href="#grove" transform="translate(274 125) scale(.93)"/><use href="#grove" transform="translate(570 142) scale(.64)"/><use href="#grove" transform="translate(624 106) scale(.92)"/><use href="#grove" transform="translate(684 93) scale(.98)"/>
+    </g>
+    <g color="#24231d">
+      <use href="#pine" transform="translate(214 177) scale(.74)"/><use href="#pine" transform="translate(244 146) scale(1.05)"/><use href="#pine" transform="translate(273 170) scale(.8)"/>
+      <use href="#grove" transform="translate(588 139) scale(1.15)"/><use href="#pine" transform="translate(660 109) scale(1.38)"/><use href="#pine" transform="translate(704 52) scale(1.95)"/>
+    </g>
+    <path fill="#24231d" d="M70 244l88-11 89-21 274-6 111-21 88 3v56z"/>
+    <path d="M132 244l89-18 76-24 73-4 142-4 40 5 57 11 29 3 40 11-37-4 66 24" fill="#f9bf36" stroke="#24231d" stroke-width="3"/>
+    <path fill="url(#dots)" opacity=".7" d="M178 244l36-10 60-19 151-13 131 3 112 39z"/>
+    <path fill="#24231d" d="M235 231l77-15 248-14 58 11-58 1 31 4-209 11 35-5-131 8 31-6zM430 232l115-10-22 5 73-2-52 6 9-3zM596 226l72 14-55-4 14-2zM187 244l57-11-16 6 57-3-41 8z"/>
+  </g>
+  <g stroke="#22211c" stroke-linecap="round" stroke-linejoin="round">
+    <style>@media(max-width: 490px) { .birds {display:none} .antenna {transform: translate(29px,-8px) rotate(-15deg) scale(1,.76)} }</style>
+    <path class="birds" d="M196 75q8-3 15 4 1-8 11-10m-62 1q5-1 10 3 1-5 7-6m49-14q5-1 9 3 1-5 7-7" stroke-width="2.3"/>
+    <g transform="translate(312 91) rotate(-5)">
+      <g class="antenna" transform="translate(29 -8) rotate(-41)">
+        <path d="M0 0v-95" stroke-width="5"/><path d="M0 0v-52" stroke-width="8"/><path d="M-1-8v-42" stroke="#ffedab" stroke-width="2"/>
+        <circle cy="-94" r="4" fill="#22211c"/><rect x="-7" y="-18" width="14" height="24" rx="4" fill="#22211c"/>
+      </g>
+      <g stroke-width="3.5">
+        <path d="M56-8v-24q0-12 13-16h105q13 0 13 12v30h-14v-28H70v26z" fill="#24231d"/>
+        <path d="M53-8v-25q0-10 11-11h103q12 0 12 12v24h-8v-24q0-4-5-4H66q-5 0-5 5v23z" fill="#ffce4f"/>
+        <path d="M6 3l32-17q4-2 10-2h201q10 0 10 11v103q0 10-9 14l-32 15-5-108z" fill="#24231d"/>
+        <path d="M6 2l31-17q3-2 9-2h198q8 0 11 4L223 5z" fill="#ffdb74"/>
+        <path d="M223 6l33-17 1 111q0 7-9 11l-29 14z" fill="#d58c20"/>
+        <path d="M231 5l20-11v108l-20 10z" fill="url(#hatch)" stroke-width="2"/>
+        <path d="M236 21l10-5m-10 13 10-5m-10 13 10-5m-10 13 10-5m-10 13 10-5m-10 13 10-5m-10 13 10-5"/>
+        <rect width="226" height="128" rx="12" fill="#ffcc47"/>
+        <rect x="5" y="5" width="216" height="117" rx="9" fill="#fff0bd" stroke-width="2"/>
+        <path d="M13 117h198q5 0 5-6V13" opacity=".25"/>
+        <path d="M43-5v-7l10-6h12v9l-10 5zM165-5v-7l10-6h13v9l-11 5z" fill="#24231d" stroke-width="2"/>
+        <rect x="200" y="-22" width="25" height="15" rx="4" fill="#23221d"/>
+        <ellipse cx="212.5" cy="-21" rx="12.5" ry="3.5" fill="#f9c347" stroke-width="2"/>
+        <circle cx="64" cy="64" r="47" fill="#ffce4f"/>
+        <circle cx="64" cy="64" r="43" fill="#22211c" stroke-width="2"/>
+        <circle cx="64" cy="64" r="38.5" fill="url(#grill)" stroke-width="2"/>
+        <rect x="123" y="21" width="85" height="38" rx="4" fill="#ffcc47"/>
+        <rect x="127" y="25" width="77" height="30" rx="2" fill="#22211c" stroke-width="1"/>
+        <path d="M131 35h69m-69 12h69" stroke="#fff0b9" stroke-width="1.3"/>
+        <path fill="url(#ticks)" stroke="none" d="M130 36h71v10h-71z"/>
+        <path d="M134 39v5m16-5v5m16-5v5m16-5v5m16-5v5" stroke="#fff0b9" stroke-width="1.4"/>
+        <path d="M178 29v22" stroke="#ffae13" stroke-width="3"/>
+        <path d="M130 74q14-13 29 0m14 0q14-13 29 0" stroke-width="2"/>
+        <use href="#knob" transform="translate(146 90) rotate(-37)"/><use href="#knob" transform="translate(190 90) rotate(31)"/>
+      </g>
+      <g fill="#23221d"><circle cx="14" cy="14" r="2"/><circle cx="212" cy="14" r="2"/><circle cx="14" cy="113" r="2"/><circle cx="212" cy="113" r="2"/></g>
+    </g>
+    <path d="M552 42q11 2 16 13m-11-26q18 4 24 21m-18-34q24 6 32 29" stroke-width="4.6"/>
+  </g>
+</svg>
