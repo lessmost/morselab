@@ -97,7 +97,8 @@ dialog::backdrop { background: #1c1b1880; }
 .lessons { display: grid; gap: 8px; grid-template-columns: repeat(5,1fr); margin-top: 16px; }
 .lessons button { flex-direction: column; gap: 3px; padding: 6px 0; font: bold 20px var(--mono); position: relative; }
 .lessons small { font: 12px/1.4 sans-serif; color: var(--sub); }
-.lessons svg { position: absolute; top: 2px; right: 2px; color: var(--green); width: 13px; height: 13px; stroke-width: 3; }
+.badge { position: absolute; top: 2px; right: 2px; line-height: 0; }
+.badge svg { color: var(--green); width: 13px; height: 13px; stroke-width: 3; }
 .actions { display: flex; gap: 10px; margin-top: 20px; }
 input[type=number] { width: 100%; margin-top: 14px; padding: 12px; font-size: 18px; border: 1px solid #cdcec7; border-radius: 10px; }
 input[type=range] { width: 100%; accent-color: #dc9900; cursor: pointer; margin: 8px 0 16px; height: 24px; }
@@ -120,6 +121,7 @@ input[type=range] { width: 100%; accent-color: #dc9900; cursor: pointer; margin:
 .keypad button { font: 650 20px var(--mono); border-radius: 9px; background: var(--paper); }
 .keypad.compact button { min-height: 40px; font-size: 18px; }
 .keypad button:active { background: var(--gold); }
+.outcome { margin-top: 8px; }
 .result-line { margin-top: 16px; font-weight: 600; }
 .result-line code { font: bold 17px var(--mono); letter-spacing: 2px; }
 #notice:not(:empty) { margin-top: 12px; }
@@ -207,4 +209,26 @@ input[type=range] { width: 100%; accent-color: #dc9900; cursor: pointer; margin:
   .sample { gap: 7%; }
   .choices { gap: 5px; }
   .lessons { gap: 5px; }
+}
+/* Keep feedback and controls in view while the keyboard scrolls independently. */
+@media (max-height: 660px) {
+  dialog:has(#training) { padding: 0 14px 12px; max-height: 96dvh; }
+  dialog:has(#training) .modal-head { padding: 4px 0 8px; }
+  #training .slots { margin: 10px 0; gap: 3px; }
+  #training .slot { height: 48px; font-size: 18px; }
+  #training .slot.bad { font-size: 16px; }
+  #training .test-info { margin: 0; font-size: 14px; }
+  #training .actions { margin-top: 10px; }
+  #training .actions button { min-height: 44px; font-size: 15px; }
+  #keys { overflow-y: auto; overscroll-behavior: contain; max-height: max(84px, 96dvh - 264px); gap: 4px; margin-top: 10px; }
+}
+@media (max-height: 660px) and (min-width: 480px) {
+  #training .slot { min-width: 0; }
+  #training .slot svg { width: 15px; height: 15px; }
+  dialog:has(#training) { width: min(820px, 96vw); }
+  #training { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 0 16px; align-items: center; }
+  #training .response { grid-area: 1 / 1; align-self: end; }
+  #training .actions { grid-area: 2 / 1; align-self: start; }
+  #keys { grid-area: 1 / 2 / 3; max-height: calc(96dvh - 68px); margin: 0; }
+  #training .verdict { font-size: 14px; }
 }

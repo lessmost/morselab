@@ -14,8 +14,13 @@ function notify(message) {
   }
 }
 function save(key, data) {
-  try { localStorage.setItem(`morselab:${key}`, JSON.stringify(data)); }
-  catch { notify('浏览器未允许本地存储，本次更改仅在当前页面生效。'); }
+  try {
+    localStorage.setItem(`morselab:${key}`, JSON.stringify(data));
+    return true;
+  } catch {
+    notify('浏览器无法保存数据，本次更改仅在当前页面生效。');
+    return false;
+  }
 }
 function load(key) {
   try { return JSON.parse(localStorage.getItem(`morselab:${key}`)); }
@@ -29,16 +34,88 @@ for (const [key, [min, max]] of Object.entries(ranges)) {
   if (Number.isInteger(value) && value >= min && value <= max) settings[key] = value;
 }
 settings.effective = Math.min(settings.speed, settings.effective);
-const savedRecords = load('records');
-const records = Array.isArray(savedRecords) ? savedRecords.filter(r => r &&
-  ['lesson', 'date', 'count', 'length', 'correct', 'speed'].every(key => Number.isInteger(r[key]))) : [];
 const pool = () => course.slice(0, settings.lesson + 1);
-function accuracy(record) {
-  return record.correct / (record.count * record.length) * 100;
+const minimumChars = 20;
+const passRule = `随机测试至少 ${minimumChars} 个字符，正确率达到 90% 即可达标。`;
+function eligible(r) { return !r.retry && r.count * r.length >= minimumChars; }
+function passedTest(r) { return eligible(r) && r.correct * 10 >= r.count * r.length * 9; }
+function percentage(r) {
+  return `${Math.floor(r.correct * 1000 / (r.count * r.length)) / 10}%`;
 }
-function percentage(record) {
-  return `${Math.floor(accuracy(record) * 10) / 10}%`;
+
+// Independent keys avoid read-modify-write races, even for simultaneous finishes.
+const attempts = new Map();
+const passed = new Set();
+function validRecord(r) {
+  return r && ['lesson', 'date', 'count', 'length', 'correct', 'speed'].every(key => Number.isInteger(r[key])) &&
+    r.lesson >= 1 && r.lesson <= 40 && r.count > 0 && r.length > 0 && r.correct >= 0 && r.correct <= r.count * r.length;
 }
+function recentAttempts() {
+  return [...attempts].sort(([a, x], [b, y]) => y.date - x.date || b.localeCompare(a));
+}
+function trimAttempts() {
+  if (attempts.size <= 200) return;
+  for (const [key] of recentAttempts().slice(200)) {
+    attempts.delete(key);
+    try { localStorage.removeItem(`morselab:${key}`); } catch { /* Session only. */ }
+  }
+}
+function recordAttempt(key, record, legacy = false) {
+  attempts.set(key, record);
+  const stored = save(key, record);
+  // Preserve achievements earned under the original rules during migration.
+  if (passedTest(record) || (legacy && record.correct * 10 >= record.count * record.length * 9)) {
+    passed.add(record.lesson);
+    return save(`passed:${record.lesson}`, true) && stored;
+  }
+  return stored;
+}
+function syncProgress(key) {
+  const value = load(key);
+  if (key.startsWith('attempt:')) {
+    if (validRecord(value)) attempts.set(key, value);
+    else attempts.delete(key);
+  } else if (key.startsWith('passed:')) {
+    const lesson = Number(key.slice(7));
+    if (value === true) passed.add(lesson);
+    else passed.delete(lesson);
+  }
+}
+function restoreProgress() {
+  let keys;
+  try { keys = Object.keys(localStorage); } catch { return; }
+  for (const key of keys) {
+    if (key.startsWith('morselab:')) syncProgress(key.slice('morselab:'.length));
+  }
+  const legacy = load('records');
+  if (Array.isArray(legacy)) {
+    let migrated = true;
+    legacy.forEach((r, i) => {
+      if (validRecord(r) && !recordAttempt(`attempt:legacy-${r.date}-${i}`, r, true)) migrated = false;
+    });
+    // Deterministic keys make migration safe to repeat if a write failed.
+    if (migrated) {
+      try { localStorage.removeItem('morselab:records'); } catch { /* Retry next visit. */ }
+    }
+  }
+  trimAttempts();
+}
+window.addEventListener('storage', event => {
+  if (event.key === null) {
+    attempts.clear();
+    passed.clear();
+  } else if (/^morselab:(attempt|passed):/.test(event.key)) {
+    syncProgress(event.key.slice('morselab:'.length));
+    trimAttempts();
+  } else return;
+  if (modal.open && $('history-list')) $('history-list').innerHTML = historyRows();
+  if (modal.open && content.querySelector('.lessons')) {
+    for (const button of content.querySelectorAll('[data-num]')) {
+      button.querySelector('.badge').hidden = !passed.has(Number(button.dataset.num));
+    }
+  }
+});
+restoreProgress();
 
 function show(title, html) {
   player.stop();
@@ -91,13 +168,12 @@ function changeLesson(number) {
 $('prev').onclick = () => changeLesson(settings.lesson - 1);
 $('next').onclick = () => changeLesson(settings.lesson + 1);
 $('catalog').onclick = () => {
-  const passed = new Set(records.filter(r => accuracy(r) >= 90).map(r => r.lesson));
   const lessons = Array.from({ length: 40 }, (_, i) => {
     const num = i + 1;
     return `<button data-num="${num}" ${num === settings.lesson ? 'aria-current="step"' : ''}>
-      <small>第${num}课</small>${num === 1 ? 'KM' : course[i + 1]}${passed.has(num) ? icon('check') : ''}</button>`;
+      <small>第${num}课</small>${num === 1 ? 'KM' : course[i + 1]}<span class="badge" ${passed.has(num) ? '' : 'hidden'} aria-label="已达标">${icon('check')}</span></button>`;
   });
-  show('课程目录', `<p class="desc">每课加入一个新字符，测试包含已学字符。✓ 表示曾达到 90% 正确率。</p><div class="lessons">${lessons.join('')}</div>`);
+  show('课程目录', `<p class="desc">✓ 表示本课已达标。${passRule}短练习和错组重练只记成绩。</p><div class="lessons">${lessons.join('')}</div>`);
   content.querySelector('[aria-current]').scrollIntoView({ block: 'nearest' });
   content.querySelector('.lessons').onclick = e => {
     const button = e.target.closest('button');
@@ -185,6 +261,10 @@ $('audio').onclick = () => {
 
 // Test size
 function showSize() {
+  const total = settings.count * settings.length;
+  const short = total < minimumChars;
+  $('practice-hint').textContent = short ? `本次共 ${total} 个字符，只记成绩。${passRule}` : passRule;
+  $('start-label').textContent = short ? '开始短练习' : '开始测试';
   $('length').textContent = settings.length;
   $('less').disabled = settings.length <= 1;
   $('more').disabled = settings.length >= 10;
@@ -222,15 +302,20 @@ $('custom').onclick = () => {
 };
 
 // Each key commits one character. Keep errors visible until the learner advances.
-$('start').onclick = () => begin(makeGroups(settings.lesson, settings.count, settings.length));
-function begin(groups) {
-  test = { groups, index: 0, answers: [''], correct: 0, finished: false };
+function startTest() {
+  begin(makeGroups(settings.lesson, settings.count, settings.length));
+}
+$('start').onclick = startTest;
+function begin(groups, retry = false) {
+  test = { groups, retry, index: 0, answers: [''], correct: 0, finished: false };
   const keys = [...pool()].sort();
   const columns = keys.length <= 5 ? keys.length : keys.length <= 25 ? 5 : 7;
-  show(`第 ${settings.lesson} 课 · 听写测试`, `<div class="test-info"><span id="counter"></span><span id="score"></span></div>
-    <div class="slots" id="slots"></div><p class="verdict" id="verdict" aria-live="polite"></p>
+  const mode = retry ? '错组重练' : eligible(settings) ? '听写测试' : '短练习';
+  show(`第 ${settings.lesson} 课 · ${mode}`, `<div id="training">
+    <div class="response"><div class="test-info"><span id="counter" tabindex="-1"></span><span id="score"></span></div>
+    <div class="slots" id="slots"></div><p class="verdict" id="verdict" aria-live="polite"></p></div>
     <div class="keypad ${keys.length > 20 ? 'compact' : ''}" id="keys" style="--columns:${columns}">${keys.map(key => `<button>${key}</button>`).join('')}</div>
-    <div class="actions"><button class="secondary" id="replay">${icon('repeat')}重播</button><button class="primary" id="advance"></button></div>`);
+    <div class="actions"><button class="secondary" id="replay">${icon('repeat')}重播</button><button class="primary" id="advance"></button></div></div>`);
   $('keys').onclick = e => { if (e.target.matches('button')) answer(e.target.textContent); };
   $('replay').onclick = playGroup;
   $('advance').onclick = advance;
@@ -244,7 +329,8 @@ function playGroup() {
 }
 function startGroup() {
   $('counter').textContent = `第 ${test.index + 1} / ${test.groups.length} 组`;
-  $('counter').tabIndex = -1;
+  modal.scrollTop = 0;
+  $('keys').scrollTop = 0;
   $('counter').focus({ preventScroll: true });
   $('score').textContent = `答对 ${test.correct} 个`;
   $('slots').innerHTML = Array.from({ length: settings.length }, (_, i) => `<span class="slot${i ? '' : ' current'}"></span>`).join('');
@@ -298,35 +384,44 @@ document.addEventListener('keydown', event => {
 });
 function finishTest() {
   test.finished = true;
-  const { groups, answers, correct } = test;
-  const { lesson, speed, length } = settings;
-  const result = { lesson, speed, length, correct, count: groups.length, date: Date.now() };
-  records.unshift(result);
-  records.length = Math.min(200, records.length);
+  const { groups, answers, correct, retry } = test;
+  const { lesson, speed, effective, length } = settings;
+  const result = { lesson, speed, effective, length, correct, retry, count: groups.length, date: Date.now() };
   const wrong = groups.filter((group, i) => group !== answers[i]);
-  const canAdvance = accuracy(result) >= 90 && lesson < 40;
+  const canAdvance = passedTest(result) && lesson < 40;
+  const outcome = eligible(result) ? (passedTest(result) ? '本次测试已达标。' : '本次未达到 90%，可以再试一次。')
+    : `${retry ? '错组重练' : '短练习'}只记成绩。${passRule}`;
   const review = groups.map((group, i) => {
     if (group === answers[i]) return '';
     const input = [...answers[i]].map((char, j) => char === group[j] ? char : `<s class="bad">${char}</s>`).join('');
     return `<div class="result-line"><small>第 ${i + 1} 组</small><code>${input}</code><code>${group}</code></div>`;
   }).join('');
-  show(`第 ${lesson} 课 · 测试完成`, `<p>正确率 <strong>${percentage(result)}</strong>，共答对 ${correct} / ${groups.length * length} 个字符。</p>
-    <div class="actions"><button class="secondary" id="again">再测一次</button>
+  show(`第 ${lesson} 课 · ${retry ? '重练' : eligible(result) ? '测试' : '练习'}完成`, `<p>正确率 <strong>${percentage(result)}</strong>，共答对 ${correct} / ${groups.length * length} 个字符。</p>
+    <p class="desc outcome">${outcome}</p>
+    <div class="actions"><button class="secondary" id="again">${retry ? `重测 ${settings.count} 组` : '再测一次'}</button>
     ${wrong.length ? '<button class="primary" id="retry">重练错组</button>' : ''}
     ${canAdvance ? '<button class="primary" id="continue">下一课</button>' : ''}</div>
     ${review ? `<div class="result-line"><small>错组回顾</small><small>你的输入</small><small>正确答案</small></div>${review}` : ''}`);
-  save('records', records);
-  $('again').onclick = () => begin(makeGroups(lesson, groups.length, length));
-  if (wrong.length) $('retry').onclick = () => begin(wrong);
+  const id = crypto.randomUUID?.() ?? `${result.date}-${Math.random()}`;
+  recordAttempt(`attempt:${id}`, result);
+  trimAttempts();
+  $('again').onclick = startTest;
+  if (wrong.length) $('retry').onclick = () => begin(wrong, true);
   if (canAdvance) $('continue').onclick = () => { closeModal(); changeLesson(lesson + 1); };
 }
-$('records').onclick = () => {
-  const rows = records.map(r => {
+function historyRows() {
+  if (!attempts.size) return '<p class="desc">还没有练习记录。完成一次听写测试后，成绩会显示在这里。</p>';
+  const rows = recentAttempts().map(([, r]) => {
     const date = new Date(r.date).toLocaleString('zh-CN', { hour12: false, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    return `<div class="record"><div><b>第 ${r.lesson} 课</b><small>${date}</small></div><div><b class="${accuracy(r) >= 90 ? 'good' : ''}">${percentage(r)}</b><small>${r.count} 组 × ${r.length} 字符 · ${r.speed} WPM</small></div></div>`;
+    const effective = Number.isInteger(r.effective) ? ` · 有效 ${r.effective}` : '';
+    const kind = r.retry ? '重练' : eligible(r) ? '测试' : '短练习';
+    return `<div class="record"><div><b>第 ${r.lesson} 课</b><small>${date}</small></div>
+      <div><b class="${passedTest(r) ? 'good' : ''}">${percentage(r)}</b>
+      <small>${kind} · ${r.count} 组 × ${r.length} 字符<br>字符 ${r.speed}${effective} WPM</small></div></div>`;
   });
-  show('练习记录', `<p class="desc">${rows.length ? '仅保存在当前浏览器，最多保留最近 200 次测试。' : '还没有练习记录。完成一次听写测试后，成绩会显示在这里。'}</p>${rows.join('')}`);
-};
+  return `<p class="desc">本机保留最近 200 次成绩，达标标记单独保存。</p>${rows.join('')}`;
+}
+$('records').onclick = () => show('练习记录', `<div id="history-list">${historyRows()}</div>`);
 selectLesson(settings.lesson);
 showSize();
 audioSummary();
