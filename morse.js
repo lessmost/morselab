@@ -33,6 +33,7 @@ const player = (() => {
   function complete(job) {
     if (active !== job) return;
     active = null;
+    job.done = true;
     if (job.frame != null) cancelAnimationFrame(job.frame);
     job.tone.onended = null;
     job.gain.disconnect();
@@ -43,6 +44,18 @@ const player = (() => {
     active.tone.stop();
     complete(active);
   }
+
+  // After iOS locks, even a running context can be silent. Reopen it on the next tap.
+  function resetAudio() {
+    stop();
+    const old = context;
+    context = null;
+    if (old && old.state !== 'closed') old.close().catch(() => {});
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') resetAudio();
+  });
+  window.addEventListener('pagehide', resetAudio);
 
   // Skip missed frames after an interruption; only the audio clock advances the cursor.
   function followAudio(job, starts, text, end, highlight) {
@@ -59,7 +72,8 @@ const player = (() => {
 
   // Schedule dots and dashes on the audio clock, not with JS timers.
   async function play(text, options, finish, highlight, onError) {
-    stop();
+    if (context?.state === 'interrupted' || context?.state === 'closed') resetAudio();
+    else stop();
     const job = { finish };
     try {
       context ??= createContext();
@@ -96,8 +110,9 @@ const player = (() => {
       tone.stop(end);
       if (highlight) followAudio(job, starts, text, end, highlight);
     } catch {
+      if (job.done) return; // Closing an old context can reject its pending resume().
       if (active === job) stop();
-      else if (!job.tone) finish();
+      else finish();
       onError();
     }
   }

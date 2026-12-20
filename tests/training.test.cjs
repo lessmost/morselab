@@ -219,6 +219,65 @@ test('a blocked audio session preference does not prevent playback', async t => 
   assert.equal(await page.locator('#toast').textContent(), '');
 });
 
+async function lockAndUnlock(page) {
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+    delete document.visibilityState;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+}
+
+test('first tap after unlock produces tones on a fresh media session even after idle playback', async t => {
+  const page = await openApp(t);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' } });
+    window.contexts = [];
+    window.AudioContext = class extends AudioContext {
+      constructor() { super(); contexts.push(this); }
+      createGain() {
+        const gain = super.createGain();
+        gain.connect(this.meter = this.createAnalyser());
+        return gain;
+      }
+    };
+  });
+  await page.tap('[data-letter="K"]');
+  await page.waitForSelector('.playing', { state: 'detached' });
+  await page.evaluate(() => { navigator.audioSession.type = 'auto'; });
+  await lockAndUnlock(page);
+  assert.deepEqual(await page.evaluate(() => contexts.map(c => c.state)), ['closed']);
+  await page.tap('#play-all');
+  assert.equal(await page.evaluate(() => navigator.audioSession.type), 'playback');
+  await page.waitForFunction(() => {
+    const samples = new Float32Array(contexts[1].meter.fftSize);
+    contexts[1].meter.getFloatTimeDomainData(samples);
+    return samples.some(value => Math.abs(value) > 0.01);
+  });
+});
+
+test('locking during a pending resume preserves answers and lets the first replay succeed', async t => {
+  const page = await openApp(t, { length: 2, speed: 30, effective: 30 });
+  await page.evaluate(() => {
+    window.AudioContext = class extends AudioContext {
+      resume() {
+        if (window.rejectOldResume) return super.resume();
+        return new Promise((resolve, reject) => { window.rejectOldResume = reject; });
+      }
+    };
+  });
+  await page.tap('#start');
+  await page.tap('#keys button:first-child');
+  await lockAndUnlock(page);
+  assert.equal(await page.textContent('#replay'), '重播');
+  assert.equal(await page.locator('.slot:nth-child(2).current').count(), 1);
+  await page.tap('#replay');
+  await page.evaluate(() => window.rejectOldResume(new DOMException('Closed', 'InvalidStateError')));
+  assert.equal(await page.textContent('#replay'), '播放中');
+  await page.waitForSelector('#replay:text-is("重播")');
+  assert.equal(await page.textContent('#notice'), '');
+});
+
 test('playlist follows Web Audio time through suspension and clears on end and stop', async t => {
   const page = await openApp(t, { speed: 20, effective: 20 });
   await page.evaluate(() => {
